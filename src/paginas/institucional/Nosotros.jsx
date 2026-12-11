@@ -124,6 +124,37 @@ export default function Nosotros() {
         </div>
       </section>
 
+
+
+<section className="nosotros-seccion">
+  <div className="nosotros-contenedor">
+    <div className="nosotros-encabezado">
+      <h2>Conoce HuertoHogar</h2>
+      <p>Descubre nuestra propuesta de productos frescos y naturales.</p>
+    </div>
+
+    <video
+      controls
+      playsInline
+      preload="metadata"
+      style={{
+        width: "100%",
+        maxWidth: "900px",
+        display: "block",
+        margin: "0 auto",
+        borderRadius: "12px",
+      }}
+    >
+      <source src="/videos/HuertoHogar.mp4" type="video/mp4" />
+      Tu navegador no admite videos HTML5.
+    </video>
+  </div>
+</section>
+
+
+
+
+
       {/* MISIÓN Y VISIÓN */}
       <section className="nosotros-seccion">
         <div className="nosotros-contenedor">
