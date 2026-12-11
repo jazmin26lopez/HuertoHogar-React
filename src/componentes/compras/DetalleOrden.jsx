@@ -105,7 +105,7 @@ export default function DetalleOrden({ orden, etiquetaTotal = 'Total pagado' }) 
         <div className="card-body">
           <p className="text-muted small mb-1">
             Subtotal {formatearPrecio(orden.subtotal)} · Envío{' '}
-            {orden.envio === 0 ? 'gratis' : formatearPrecio(orden.envio)} · {formatearFecha(orden.fecha)}
+            {orden.envio === 0 ? 'gratis' : formatearPrecio(orden.envio)} · <time dateTime={orden.fecha}>{formatearFecha(orden.fecha)}</time>
           </p>
 
           <p className="fs-3 mb-0" data-testid="total-orden">
