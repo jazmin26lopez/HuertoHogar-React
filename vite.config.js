@@ -11,9 +11,13 @@ export default defineConfig({
     include: ['src/pruebas/**/*.test.{js,jsx}'],
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'html'],
+      // text: tabla en la terminal · html: informe en coverage/index.html
+      // json-summary: totales en coverage/coverage-summary.json (para el informe de cobertura)
+      reporter: ['text', 'html', 'json-summary'],
       include: ['src/**/*.{js,jsx}'],
-      exclude: ['src/pruebas/**', 'src/main.jsx']
+      exclude: ['src/pruebas/**', 'src/main.jsx'],
+      // Mínimo exigido por el informe de cobertura: si alguna métrica baja de 80 %, las pruebas fallan
+      thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 }
     }
   }
 })

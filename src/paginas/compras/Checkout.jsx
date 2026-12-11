@@ -264,10 +264,9 @@ export default function Checkout() {
           <section className="checkout-seccion">
             <h2>Información del cliente</h2>
 
+            {/* Aquí siempre hay sesión (sin sesión se pide iniciarla más arriba) */}
             <p className="checkout-texto-ayuda">
-              {usuario
-                ? 'Completamos tus datos con la información de tu cuenta.'
-                : 'Completa la siguiente información.'}
+              Completamos tus datos con la información de tu cuenta.
             </p>
 
             <div className="row">

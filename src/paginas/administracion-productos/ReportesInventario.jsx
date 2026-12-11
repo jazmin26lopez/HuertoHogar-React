@@ -113,7 +113,8 @@ export default function ReportesInventario() {
     ]
 
     const escaparCSV = (valor) => {
-      const texto = String(valor ?? '')
+      // Todas las columnas siempre traen un valor (texto o número)
+      const texto = String(valor)
 
       return `"${texto.replace(/"/g, '""')}"`
     }

@@ -2,7 +2,14 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { validarProducto, validarCategoria } from '../../funciones/validaciones'
+import {
+  validarProducto,
+  validarCategoria,
+  validarRun,
+  validarCorreo,
+  validarContrasena,
+  validarContacto
+} from '../../funciones/validaciones'
 import { agregarItem } from '../../funciones/carrito'
 import { guardarCarrito } from '../../servicios/carritoServicio'
 import { cargarProductos, obtenerProductoPorId } from '../../servicios/productosServicio'
@@ -77,6 +84,13 @@ describe('Validaciones de producto y categoría', () => {
     expect(errores.id).toBe('Ingresa el código.')
     expect(errores.stock).toBe('Ingresa el stock.')
     expect(errores.categoria).toBe('Elige una categoría válida.')
+  })
+
+  it('los validadores aceptan valores nulos o ausentes sin fallar', () => {
+    expect(validarRun(null)).toBe('Ingresa tu RUN.')
+    expect(validarCorreo(undefined)).toBe('Ingresa tu correo electrónico.')
+    expect(validarContrasena(null)).toBe('La contraseña debe tener entre 8 y 72 caracteres.')
+    expect(validarContacto({}).correo).toBe('Ingresa tu correo electrónico.')
   })
 
   it('valida la categoría: nombre obligatorio y descripción opcional', () => {

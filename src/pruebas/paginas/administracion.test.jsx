@@ -722,3 +722,71 @@ describe('Casos especiales de administración', () => {
     expect(screen.getByRole('button', { name: 'Crear usuario' })).toBeEnabled()
   })
 })
+
+// Casos agregados a partir del informe de cobertura (ramas que no recorría ninguna prueba)
+describe('Casos adicionales del informe de cobertura', () => {
+  beforeEach(async () => {
+    await cargarProductos()
+  })
+
+  it('al eliminar otra categoría, la que se está editando sigue en el formulario', async () => {
+    const usuario = userEvent.setup()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    entrarComo('admin@duoc.cl', '/admin/categorias')
+
+    await usuario.click(within(await screen.findByRole('row', { name: /Frutas Frescas/ })).getByRole('button', { name: 'Editar' }))
+    await usuario.click(within(fila('Categoría Vacía')).getByRole('button', { name: 'Eliminar' }))
+
+    expect(await screen.findByText('Categoría eliminada correctamente.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Editar categoría' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Nombre')).toHaveValue('Frutas Frescas')
+  })
+
+  it('al desactivar otro producto, el que se está editando sigue en el formulario', async () => {
+    const usuario = userEvent.setup()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    entrarComo('admin@duoc.cl', '/admin/productos')
+
+    await usuario.click(within(fila('Naranjas Valencia')).getByRole('button', { name: 'Editar' }))
+    await usuario.click(within(fila('Leche Entera')).getByRole('button', { name: 'Desactivar' }))
+
+    expect(await screen.findByText('Producto desactivado correctamente.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Editar producto' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Código')).toHaveValue('FR002')
+  })
+
+  it('con una sola orden el título usa singular', async () => {
+    api.boletas = api.boletas.slice(0, 1)
+    entrarComo('admin@duoc.cl', '/admin/pedidos')
+
+    expect(await screen.findByText('1 orden registrada')).toBeInTheDocument()
+  })
+
+  it('el CSV muestra el stock numérico y deja vacío un dato que falta', async () => {
+    const usuario = userEvent.setup()
+    let archivo
+    URL.createObjectURL = vi.fn((blob) => {
+      archivo = blob
+      return 'blob:reporte'
+    })
+    URL.revokeObjectURL = vi.fn()
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    // un producto sin categoría conocida (categoriaId 99) llega con la categoría vacía
+    api.productos.push({ ...api.productos[0], productoId: 50, codigo: 'XX001', nombre: 'Producto suelto', categoriaId: 99 })
+    await cargarProductos()
+
+    entrarComo('admin@duoc.cl', '/admin/reportes')
+    await usuario.click(screen.getByRole('button', { name: 'Descargar reporte CSV' }))
+
+    const contenido = await archivo.text()
+    expect(contenido).toContain('"FR001";"Manzanas Fuji";"Frutas Frescas";"1200";"150"')
+    expect(contenido).toContain('"XX001";"Producto suelto";"";')
+  })
+
+  it('si la API no devuelve el usuario a editar, muestra el aviso por defecto', async () => {
+    api.interceptar = (metodo, ruta) => (ruta === '/usuarios/2' ? responder(200) : undefined)
+    entrarComo('admin@duoc.cl', '/admin/usuarios/2/editar')
+
+    expect(await screen.findByText('El usuario que intentas editar no existe.')).toBeInTheDocument()
+  })
+})
