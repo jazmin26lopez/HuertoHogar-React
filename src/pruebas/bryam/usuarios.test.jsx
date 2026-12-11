@@ -5,8 +5,8 @@ import userEvent from '@testing-library/user-event'
 
 import CampoFormulario from '../../componentes/formularios/CampoFormulario'
 import FormularioUsuario from '../../componentes/usuarios/FormularioUsuario'
-import { renderizarApp } from './utilidades'
-import { instalarApiFalsa } from './apiFalsa'
+import { renderizarApp } from '../apoyo/utilidades'
+import { instalarApiFalsa } from '../apoyo/apiFalsa'
 
 import {
   obtenerUsuarioActual

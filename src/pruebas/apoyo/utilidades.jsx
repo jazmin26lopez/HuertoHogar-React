@@ -1,10 +1,11 @@
-
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 import SesionProvider from '../../contextos/SesionProvider'
 import CarritoProvider from '../../contextos/CarritoProvider'
+import CatalogoProvider from '../../contextos/CatalogoProvider'
 import App from '../../App'
+import RutaActual from './RutaActual'
 
 // Productos de ejemplo para las pruebas (no dependen del catálogo real)
 export const manzanas = {
@@ -24,19 +25,31 @@ export const naranjas = {
   stock: 3
 }
 
+// Devuelve la ruta en la que quedó la aplicación (por ejemplo "/admin/productos")
+export function rutaActual() {
+  return screen.getByTestId('ruta-actual').textContent
+}
+
 // Muestra un componente con router y los contextos de carrito y sesión,
 // igual que en la aplicación real (ver main.jsx).
-export function renderizarConProveedores(ui, { ruta = '/' } = {}) {
+// Con conCatalogo: true también descarga el catálogo desde la API (CatalogoProvider).
+export function renderizarConProveedores(ui, { ruta = '/', conCatalogo = false } = {}) {
+  const contenido = conCatalogo ? <CatalogoProvider>{ui}</CatalogoProvider> : ui
+
   return render(
     <MemoryRouter initialEntries={[ruta]}>
       <SesionProvider>
-        <CarritoProvider>{ui}</CarritoProvider>
+        <CarritoProvider>
+          {contenido}
+          <RutaActual />
+        </CarritoProvider>
       </SesionProvider>
     </MemoryRouter>
   )
 }
 
-// Muestra la aplicación completa (encabezado + rutas + pie) en una ruta dada.
+// Muestra la aplicación completa (encabezado + rutas + pie) en una ruta dada,
+// con los mismos proveedores que main.jsx (sesión, carrito y catálogo).
 export function renderizarApp(ruta = '/') {
-  return renderizarConProveedores(<App />, { ruta })
+  return renderizarConProveedores(<App />, { ruta, conCatalogo: true })
 }
