@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import useCarrito from '../../contextos/useCarrito'
 import useSesion from '../../contextos/useSesion'
 import CampoFormulario from '../../componentes/formularios/CampoFormulario'
+import useValidacionEnVivo from '../../componentes/formularios/useValidacionEnVivo'
 import SelectorRegionComuna from '../../componentes/formularios/SelectorRegionComuna'
 import ImagenProducto from '../../componentes/compras/ImagenProducto'
 
@@ -54,7 +55,11 @@ export default function Checkout() {
   const navigate = useNavigate()
 
   const [datos, setDatos] = useState(() => crearDatosIniciales(usuario))
-  const [errores, setErrores] = useState({})
+  // Errores en tiempo real (ver useValidacionEnVivo)
+  const { errores, marcarTocado, validarTodo } = useValidacionEnVivo(
+    datos,
+    validarCheckout
+  )
   const [errorCompra, setErrorCompra] = useState('')
   const [enviando, setEnviando] = useState(false)
 
@@ -75,10 +80,7 @@ export default function Checkout() {
     evento.preventDefault()
     setErrorCompra('')
 
-    const erroresEncontrados = validarCheckout(datos)
-    setErrores(erroresEncontrados)
-
-    if (Object.keys(erroresEncontrados).length > 0) {
+    if (!validarTodo()) {
       return
     }
 
@@ -202,6 +204,7 @@ export default function Checkout() {
 
         <form
           onSubmit={enviar}
+          onBlur={marcarTocado}
           noValidate
           className="checkout-formulario"
         >
@@ -299,6 +302,7 @@ export default function Checkout() {
                   alCambiar={cambiar}
                   error={errores.correo}
                   autoComplete="email"
+                  ayuda="Solo @duoc.cl, @profesor.duoc.cl o @gmail.com."
                 />
               </div>
             </div>
@@ -320,7 +324,8 @@ export default function Checkout() {
                   valor={datos.calle}
                   alCambiar={cambiar}
                   error={errores.calle}
-                  autoComplete="street-address"
+                  autoComplete="address-line1"
+                  placeholder="Ej: Av. Siempre Viva 123"
                 />
               </div>
 
@@ -330,6 +335,7 @@ export default function Checkout() {
                   etiqueta="Departamento (opcional)"
                   valor={datos.departamento}
                   alCambiar={cambiar}
+                  autoComplete="address-line2"
                   placeholder="Ej: 603"
                 />
               </div>
@@ -351,6 +357,7 @@ export default function Checkout() {
               tipo="textarea"
               valor={datos.indicaciones}
               alCambiar={cambiar}
+              autoComplete="off"
               placeholder="Ej: Entre calles, color del edificio, no tiene timbre."
             />
           </section>

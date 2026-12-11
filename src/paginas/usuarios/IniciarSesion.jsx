@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 
 import useSesion from '../../contextos/useSesion'
 import CampoFormulario from '../../componentes/formularios/CampoFormulario'
+import useValidacionEnVivo from '../../componentes/formularios/useValidacionEnVivo'
 import { validarInicioSesion } from '../../funciones/validaciones'
 import { paginaInicialPorRol } from '../../funciones/roles'
 
@@ -16,7 +17,11 @@ export default function IniciarSesion() {
     contrasena: ''
   })
 
-  const [errores, setErrores] = useState({})
+  // Errores en tiempo real (ver useValidacionEnVivo)
+  const { errores, marcarTocado, validarTodo } = useValidacionEnVivo(
+    datos,
+    (actuales) => validarInicioSesion(actuales.correo, actuales.contrasena)
+  )
   const [mensajeError, setMensajeError] = useState('')
   const [enviando, setEnviando] = useState(false)
 
@@ -38,14 +43,7 @@ export default function IniciarSesion() {
     evento.preventDefault()
     setMensajeError('')
 
-    const erroresEncontrados = validarInicioSesion(
-      datos.correo,
-      datos.contrasena
-    )
-
-    setErrores(erroresEncontrados)
-
-    if (Object.keys(erroresEncontrados).length > 0) {
+    if (!validarTodo()) {
       return
     }
 
@@ -91,6 +89,7 @@ export default function IniciarSesion() {
         {/* FORMULARIO */}
         <form
           onSubmit={enviar}
+          onBlur={marcarTocado}
           noValidate
           className="inicio-sesion-formulario"
         >

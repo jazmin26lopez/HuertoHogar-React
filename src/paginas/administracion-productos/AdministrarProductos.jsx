@@ -20,6 +20,9 @@ import {
 } from '../../funciones/estadoStock'
 
 import { formatearPrecio } from '../../funciones/formato'
+import { validarProducto } from '../../funciones/validaciones'
+import CampoFormulario from '../../componentes/formularios/CampoFormulario'
+import useValidacionEnVivo from '../../componentes/formularios/useValidacionEnVivo'
 
 const formularioVacio = {
   id: '',
@@ -55,6 +58,16 @@ export default function AdministrarProductos() {
 
   const categorias = obtenerCategorias()
 
+  // Errores en tiempo real: al crear se avisa si el código ya existe
+  const { errores, marcarTocado, validarTodo, reiniciar } = useValidacionEnVivo(
+    formulario,
+    (datos) =>
+      validarProducto(datos, {
+        codigosExistentes: editando ? [] : productos.map((p) => p.id),
+        categorias: categorias.map((c) => c.nombre)
+      })
+  )
+
   // ACTUALIZAR CAMPOS
   function cambiarCampo(evento) {
     const { name, value } = evento.target
@@ -69,37 +82,19 @@ export default function AdministrarProductos() {
   function limpiarFormulario() {
     setFormulario({ ...formularioVacio })
     setEditando(false)
+    reiniciar()
   }
 
   // AGREGAR O EDITAR PRODUCTO (POST o PUT a la API)
   async function guardarFormulario(evento) {
     evento.preventDefault()
 
+    if (!validarTodo()) {
+      setMensaje('Revisa los campos marcados en rojo.')
+      return
+    }
+
     const id = formulario.id.trim()
-    const nombre = formulario.nombre.trim()
-    const precio = Number(formulario.precio)
-    const stock = Number(formulario.stock)
-
-    if (
-      !id ||
-      !nombre ||
-      !Number.isInteger(precio) ||
-      precio <= 0 ||
-      !Number.isInteger(stock) ||
-      stock < 0 ||
-      !formulario.categoria.trim() ||
-      !formulario.unidad.trim()
-    ) {
-      setMensaje(
-        'Revisa los datos: precio entero mayor que 0 y stock entero no negativo.'
-      )
-      return
-    }
-
-    if (!editando && productos.some((p) => p.id === id)) {
-      setMensaje('Ya existe un producto con ese código.')
-      return
-    }
 
     if (editando && !productos.some((p) => p.id === id)) {
       setMensaje('El producto que intentas editar ya no existe.')
@@ -107,20 +102,15 @@ export default function AdministrarProductos() {
     }
 
     const categoria = categorias.find(
-      (c) => c.nombre === formulario.categoria.trim()
+      (c) => c.nombre === formulario.categoria
     )
-
-    if (!categoria) {
-      setMensaje('Elige una categoría válida.')
-      return
-    }
 
     const producto = {
       ...formulario,
       id,
-      nombre,
-      precio,
-      stock,
+      nombre: formulario.nombre.trim(),
+      precio: Number(formulario.precio),
+      stock: Number(formulario.stock),
       categoria: categoria.nombre,
       categoriaId: categoria.categoriaId,
       unidad: formulario.unidad.trim(),
@@ -307,166 +297,138 @@ export default function AdministrarProductos() {
             {editando ? 'Editar producto' : 'Agregar producto'}
           </h2>
 
-          <form onSubmit={guardarFormulario}>
+          <form onSubmit={guardarFormulario} onBlur={marcarTocado} noValidate>
             <div className="row g-3">
-
               <div className="col-md-4">
-                <label
-                  htmlFor="producto-id"
-                  className="form-label"
-                >
-                  Código
-                </label>
-
-                <input
+                <CampoFormulario
                   id="producto-id"
-                  className="form-control"
                   name="id"
-                  value={formulario.id}
-                  onChange={cambiarCampo}
+                  etiqueta="Código"
+                  valor={formulario.id}
+                  alCambiar={cambiarCampo}
+                  error={errores.id}
                   disabled={editando}
-                  required
+                  autoComplete="off"
+                  placeholder="Ej: FR004"
+                  maxLength={10}
+                  ayuda={editando ? 'El código no se puede cambiar.' : 'Único, de hasta 10 caracteres.'}
                 />
               </div>
 
               <div className="col-md-8">
-                <label
-                  htmlFor="producto-nombre"
-                  className="form-label"
-                >
-                  Nombre
-                </label>
-
-                <input
+                <CampoFormulario
                   id="producto-nombre"
-                  className="form-control"
                   name="nombre"
-                  value={formulario.nombre}
-                  onChange={cambiarCampo}
-                  required
+                  etiqueta="Nombre"
+                  valor={formulario.nombre}
+                  alCambiar={cambiarCampo}
+                  error={errores.nombre}
+                  autoComplete="off"
+                  placeholder="Ej: Peras"
+                  maxLength={100}
                 />
               </div>
 
               <div className="col-md-6">
-                <label
-                  htmlFor="producto-categoria"
-                  className="form-label"
-                >
-                  Categoría
-                </label>
-
-                <select
+                <CampoFormulario
                   id="producto-categoria"
-                  className="form-select"
                   name="categoria"
-                  value={formulario.categoria}
-                  onChange={cambiarCampo}
+                  etiqueta="Categoría"
+                  tipo="select"
+                  valor={formulario.categoria}
+                  alCambiar={cambiarCampo}
+                  error={errores.categoria}
                 >
                   {categorias.map((c) => (
                     <option key={c.categoriaId} value={c.nombre}>
                       {c.nombre}
                     </option>
                   ))}
-                </select>
+                </CampoFormulario>
               </div>
 
               <div className="col-md-6">
-                <label
-                  htmlFor="producto-unidad"
-                  className="form-label"
-                >
-                  Unidad de venta
-                </label>
-
-                <input
+                <CampoFormulario
                   id="producto-unidad"
-                  className="form-control"
                   name="unidad"
-                  value={formulario.unidad}
-                  onChange={cambiarCampo}
-                  required
+                  etiqueta="Unidad de venta"
+                  valor={formulario.unidad}
+                  alCambiar={cambiarCampo}
+                  error={errores.unidad}
+                  autoComplete="off"
+                  list="producto-unidades"
+                  maxLength={20}
+                  ayuda="Por ejemplo kilo, unidad, litro o bandeja."
                 />
+
+                {/* Sugerencias para la unidad: el navegador las muestra al escribir */}
+                <datalist id="producto-unidades">
+                  <option value="kilo" />
+                  <option value="unidad" />
+                  <option value="litro" />
+                  <option value="bandeja" />
+                  <option value="malla" />
+                </datalist>
               </div>
 
               <div className="col-md-6">
-                <label
-                  htmlFor="producto-precio"
-                  className="form-label"
-                >
-                  Precio (CLP)
-                </label>
-
-                <input
+                <CampoFormulario
                   id="producto-precio"
-                  type="number"
+                  name="precio"
+                  etiqueta="Precio (CLP)"
+                  tipo="number"
                   min="1"
                   step="1"
-                  className="form-control"
-                  name="precio"
-                  value={formulario.precio}
-                  onChange={cambiarCampo}
-                  required
+                  valor={formulario.precio}
+                  alCambiar={cambiarCampo}
+                  error={errores.precio}
+                  autoComplete="off"
+                  ayuda="Número entero, sin puntos. Ej: 1500"
                 />
               </div>
 
               <div className="col-md-6">
-                <label
-                  htmlFor="producto-stock"
-                  className="form-label"
-                >
-                  Stock
-                </label>
-
-                <input
+                <CampoFormulario
                   id="producto-stock"
-                  type="number"
+                  name="stock"
+                  etiqueta="Stock"
+                  tipo="number"
                   min="0"
                   step="1"
-                  className="form-control"
-                  name="stock"
-                  value={formulario.stock}
-                  onChange={cambiarCampo}
-                  required
+                  valor={formulario.stock}
+                  alCambiar={cambiarCampo}
+                  error={errores.stock}
+                  autoComplete="off"
+                  ayuda={`Unidades disponibles. Con ${LIMITE_STOCK_CRITICO} o menos queda como stock crítico.`}
                 />
               </div>
 
               <div className="col-12">
-                <label
-                  htmlFor="producto-imagen"
-                  className="form-label"
-                >
-                  Ruta de imagen
-                </label>
-
-                <input
+                <CampoFormulario
                   id="producto-imagen"
-                  className="form-control"
                   name="imagen"
-                  value={formulario.imagen}
-                  onChange={cambiarCampo}
+                  etiqueta="Ruta de imagen"
+                  valor={formulario.imagen}
+                  alCambiar={cambiarCampo}
+                  error={errores.imagen}
+                  autoComplete="off"
                   placeholder="/imagenes/manzanas.jpg"
+                  maxLength={200}
+                  ayuda="Las imágenes deben estar en public/imagenes. Si la dejas vacía se usa una imagen genérica."
                 />
-
-                <small className="text-muted">
-                  Las imágenes deben estar en public/imagenes.
-                </small>
               </div>
 
               <div className="col-12">
-                <label
-                  htmlFor="producto-descripcion"
-                  className="form-label"
-                >
-                  Descripción
-                </label>
-
-                <textarea
+                <CampoFormulario
                   id="producto-descripcion"
-                  className="form-control"
                   name="descripcion"
-                  rows="3"
-                  value={formulario.descripcion}
-                  onChange={cambiarCampo}
+                  etiqueta="Descripción"
+                  tipo="textarea"
+                  valor={formulario.descripcion}
+                  alCambiar={cambiarCampo}
+                  error={errores.descripcion}
+                  autoComplete="off"
+                  maxLength={1000}
                 />
               </div>
             </div>

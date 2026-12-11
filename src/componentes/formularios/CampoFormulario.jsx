@@ -16,6 +16,16 @@ export default function CampoFormulario({
   const claseBase = tipo === 'select' ? 'form-select' : 'form-control'
   const clase = `${claseBase}${error ? ' is-invalid' : ''}`
   const idError = `${id}-error`
+  const idAyuda = `${id}-ayuda`
+
+  // El lector de pantalla lee el error si hay uno; si no, la ayuda del campo
+  let descripcion
+
+  if (error) {
+    descripcion = idError
+  } else if (ayuda) {
+    descripcion = idAyuda
+  }
 
   const propiedades = {
     id,
@@ -24,7 +34,7 @@ export default function CampoFormulario({
     value: valor,
     onChange: alCambiar,
     'aria-invalid': error ? 'true' : undefined,
-    'aria-describedby': error ? idError : undefined,
+    'aria-describedby': descripcion,
     ...resto
   }
 
@@ -46,7 +56,11 @@ export default function CampoFormulario({
 
       {control}
 
-      {ayuda && !error && <div className="form-text">{ayuda}</div>}
+      {ayuda && !error && (
+        <div id={idAyuda} className="form-text">
+          {ayuda}
+        </div>
+      )}
 
       {error && (
         <div id={idError} className="invalid-feedback" role="alert">

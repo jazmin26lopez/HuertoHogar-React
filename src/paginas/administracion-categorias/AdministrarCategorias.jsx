@@ -8,6 +8,9 @@ import {
   actualizarCategoria,
   eliminarCategoria
 } from '../../servicios/categoriasServicio'
+import { validarCategoria } from '../../funciones/validaciones'
+import CampoFormulario from '../../componentes/formularios/CampoFormulario'
+import useValidacionEnVivo from '../../componentes/formularios/useValidacionEnVivo'
 
 const formularioInicial = {
   nombre: '',
@@ -23,6 +26,12 @@ export default function AdministrarCategorias() {
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
+
+  // Errores en tiempo real de los campos del formulario
+  const { errores, marcarTocado, validarTodo, reiniciar } = useValidacionEnVivo(
+    formulario,
+    validarCategoria
+  )
 
   async function cargar() {
     setCargando(true)
@@ -70,6 +79,7 @@ export default function AdministrarCategorias() {
   function limpiar() {
     setFormulario({ ...formularioInicial })
     setEditandoId(null)
+    reiniciar()
   }
 
   function editar(categoria) {
@@ -90,19 +100,13 @@ export default function AdministrarCategorias() {
     setError('')
     setMensaje('')
 
+    if (!validarTodo()) {
+      return
+    }
+
     const datos = {
       nombre: formulario.nombre.trim(),
       descripcion: formulario.descripcion.trim()
-    }
-
-    if (!datos.nombre || datos.nombre.length > 100) {
-      setError('El nombre debe tener entre 1 y 100 caracteres.')
-      return
-    }
-
-    if (datos.descripcion.length > 500) {
-      setError('La descripción no puede superar los 500 caracteres.')
-      return
     }
 
     setGuardando(true)
@@ -205,42 +209,37 @@ export default function AdministrarCategorias() {
               : 'Agregar categoría'}
           </h2>
 
-          <form onSubmit={guardar}>
+          <form onSubmit={guardar} onBlur={marcarTocado} noValidate>
             <div className="row g-3">
               <div className="col-md-6">
-                <label htmlFor="categoria-nombre" className="form-label">
-                  Nombre
-                </label>
-
-                <input
+                <CampoFormulario
                   id="categoria-nombre"
                   name="nombre"
-                  className="form-control"
-                  maxLength={100}
-                  required
-                  value={formulario.nombre}
-                  onChange={cambiarCampo}
+                  etiqueta="Nombre"
+                  valor={formulario.nombre}
+                  alCambiar={cambiarCampo}
+                  error={errores.nombre}
                   disabled={guardando}
+                  autoComplete="off"
+                  placeholder="Ej: Frutas Frescas"
+                  maxLength={100}
+                  ayuda="Obligatorio y sin repetir otra categoría."
                 />
               </div>
 
               <div className="col-12">
-                <label
-                  htmlFor="categoria-descripcion"
-                  className="form-label"
-                >
-                  Descripción
-                </label>
-
-                <textarea
+                <CampoFormulario
                   id="categoria-descripcion"
                   name="descripcion"
-                  className="form-control"
-                  maxLength={500}
-                  rows={3}
-                  value={formulario.descripcion}
-                  onChange={cambiarCampo}
+                  etiqueta="Descripción"
+                  tipo="textarea"
+                  valor={formulario.descripcion}
+                  alCambiar={cambiarCampo}
+                  error={errores.descripcion}
                   disabled={guardando}
+                  autoComplete="off"
+                  maxLength={500}
+                  ayuda={`Opcional. ${formulario.descripcion.length} de 500 caracteres.`}
                 />
               </div>
             </div>

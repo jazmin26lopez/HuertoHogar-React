@@ -134,16 +134,25 @@ describe('Administración de productos', () => {
     entrarComo('admin@duoc.cl', '/admin/productos')
     const formulario = screen.getByRole('button', { name: 'Agregar producto' }).closest('form')
 
+    // al enviar vacío, cada campo obligatorio muestra su error debajo
     fireEvent.submit(formulario)
-    expect(screen.getByRole('status')).toHaveTextContent('Revisa los datos: precio entero mayor que 0')
+    expect(screen.getByRole('status')).toHaveTextContent('Revisa los campos marcados en rojo.')
+    expect(screen.getByLabelText('Código')).toHaveAccessibleDescription('Ingresa el código.')
+    expect(screen.getByLabelText('Precio (CLP)')).toHaveAccessibleDescription('Ingresa el precio.')
+    expect(screen.getByLabelText('Stock')).toHaveAccessibleDescription('Ingresa el stock.')
 
+    // los errores se actualizan mientras se escribe
     await usuario.type(screen.getByLabelText('Código'), 'FR001')
+    expect(screen.getByLabelText('Código')).toHaveAccessibleDescription('Ya existe un producto con ese código.')
     await usuario.type(screen.getByLabelText('Nombre'), 'Otra manzana')
-    await usuario.type(screen.getByLabelText('Precio (CLP)'), '1000')
+    await usuario.type(screen.getByLabelText('Precio (CLP)'), '0')
+    expect(screen.getByLabelText('Precio (CLP)')).toHaveAccessibleDescription('El precio debe ser un número entero mayor o igual a 1.')
+    await usuario.type(screen.getByLabelText('Precio (CLP)'), '5')
+    expect(screen.getByLabelText('Precio (CLP)')).toBeValid()
     await usuario.type(screen.getByLabelText('Stock'), '5')
     fireEvent.submit(formulario)
 
-    expect(screen.getByRole('status')).toHaveTextContent('Ya existe un producto con ese código.')
+    expect(screen.getByRole('status')).toHaveTextContent('Revisa los campos marcados en rojo.')
     expect(api.llamadas).not.toContainEqual({ metodo: 'POST', ruta: '/productos' })
   })
 
@@ -325,12 +334,21 @@ describe('Administración de categorías', () => {
     entrarComo('admin@duoc.cl', '/admin/categorias')
     await screen.findByText('Total: 4')
 
+    // el error no aparece mientras se escribe por primera vez, sino al salir del campo
     await usuario.type(screen.getByLabelText('Nombre'), '   ')
-    await usuario.click(screen.getByRole('button', { name: 'Agregar categoría' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('El nombre debe tener entre 1 y 100 caracteres.')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await usuario.tab()
+    expect(screen.getByRole('alert')).toHaveTextContent('Ingresa el nombre.')
+    expect(screen.getByLabelText('Nombre')).toBeInvalid()
 
+    // y desaparece apenas el dato queda correcto
     await usuario.type(screen.getByLabelText('Nombre'), 'Granos')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    // la descripción ya fue visitada (con tab), así que su error aparece al instante
+    expect(screen.getByText('Opcional. 0 de 500 caracteres.')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Descripción'), { target: { value: 'x'.repeat(501) } })
+    expect(screen.getByRole('alert')).toHaveTextContent('La descripción no puede superar los 500 caracteres.')
     await usuario.click(screen.getByRole('button', { name: 'Agregar categoría' }))
     expect(screen.getByRole('alert')).toHaveTextContent('La descripción no puede superar los 500 caracteres.')
     expect(api.llamadas).not.toContainEqual({ metodo: 'POST', ruta: '/categorias' })
@@ -604,7 +622,8 @@ describe('Casos especiales de administración', () => {
     await usuario.type(screen.getByLabelText('Precio (CLP)'), '500')
     await usuario.type(screen.getByLabelText('Stock'), '10')
     fireEvent.submit(formulario)
-    expect(screen.getByRole('status')).toHaveTextContent('Elige una categoría válida.')
+    expect(screen.getByLabelText('Categoría')).toHaveAccessibleDescription('Elige una categoría válida.')
+    expect(api.llamadas).not.toContainEqual({ metodo: 'POST', ruta: '/productos' })
 
     await usuario.selectOptions(screen.getByLabelText('Categoría'), 'Verduras Orgánicas')
     await usuario.clear(screen.getByLabelText('Ruta de imagen'))
