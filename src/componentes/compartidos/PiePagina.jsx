@@ -22,16 +22,17 @@ export default function PiePagina() {
         </div>
 
         {!vendedor && (
-          <div className="footer-seccion">
+          <nav className="footer-seccion" aria-label="Enlaces del sitio">
             <h3>Enlaces</h3>
             <Link to="/">Inicio</Link>
             <Link to="/productos">Productos</Link>
             <Link to="/nosotros">Nosotros</Link>
             <Link to="/blogs">Blogs</Link>
-          </div>
+          </nav>
         )}
 
-        <div className="footer-seccion">
+        {/* <address>: etiqueta HTML para los datos de contacto */}
+        <address className="footer-seccion">
           <h3>Contacto</h3>
 
           <a href={`mailto:${DATOS_CONTACTO.correo}`}>
@@ -48,10 +49,10 @@ export default function PiePagina() {
             <span aria-hidden="true">📞 </span>
             {DATOS_CONTACTO.telefono}
           </a>
-        </div>
+        </address>
 
         {!vendedor && (
-          <div className="footer-seccion">
+          <nav className="footer-seccion" aria-label="Mi cuenta y ayuda">
             <h3>Mi cuenta y ayuda</h3>
             <Link to="/contacto">Contacto</Link>
 
@@ -62,7 +63,7 @@ export default function PiePagina() {
                 <Link to="/registro">Registrarse</Link>
               </>
             )}
-          </div>
+          </nav>
         )}
       </div>
 

@@ -213,3 +213,66 @@ export function validarContacto(datos) {
     mensaje: validarTextoObligatorio(datos.mensaje, 'tu mensaje', 500)
   })
 }
+
+function conMayuscula(texto) {
+  return `${texto[0].toUpperCase()}${texto.slice(1)}`
+}
+
+// Campo que se puede dejar vacío, pero con un largo máximo
+function validarTextoOpcional(valor, etiqueta, maximo) {
+  if (String(valor ?? '').trim().length > maximo) {
+    return `${conMayuscula(etiqueta)} no puede superar los ${maximo} caracteres.`
+  }
+
+  return ''
+}
+
+// Número entero obligatorio con un mínimo (precio desde 1, stock desde 0)
+function validarEntero(valor, etiqueta, minimo) {
+  const texto = String(valor ?? '').trim()
+
+  if (texto === '') {
+    return `Ingresa ${etiqueta}.`
+  }
+
+  const numero = Number(texto)
+
+  if (!Number.isInteger(numero) || numero < minimo) {
+    return `${conMayuscula(etiqueta)} debe ser un número entero mayor o igual a ${minimo}.`
+  }
+
+  return ''
+}
+
+// Formulario de productos del administrador (mismos límites que la base de datos).
+// opciones.codigosExistentes: códigos ya usados, para avisar si se repite (solo al crear).
+// opciones.categorias: nombres de las categorías que existen.
+export function validarProducto(datos, opciones = {}) {
+  const { codigosExistentes = [], categorias = [] } = opciones
+  const codigo = String(datos.id ?? '').trim()
+
+  let errorCodigo = validarTextoObligatorio(codigo, 'el código', 10)
+
+  if (!errorCodigo && codigosExistentes.includes(codigo)) {
+    errorCodigo = 'Ya existe un producto con ese código.'
+  }
+
+  return soloConError({
+    id: errorCodigo,
+    nombre: validarTextoObligatorio(datos.nombre, 'el nombre', 100),
+    categoria: categorias.includes(datos.categoria) ? '' : 'Elige una categoría válida.',
+    unidad: validarTextoObligatorio(datos.unidad, 'la unidad de venta', 20),
+    precio: validarEntero(datos.precio, 'el precio', 1),
+    stock: validarEntero(datos.stock, 'el stock', 0),
+    imagen: validarTextoOpcional(datos.imagen, 'la ruta de la imagen', 200),
+    descripcion: validarTextoOpcional(datos.descripcion, 'la descripción', 1000)
+  })
+}
+
+// Formulario de categorías del administrador
+export function validarCategoria(datos) {
+  return soloConError({
+    nombre: validarTextoObligatorio(datos.nombre, 'el nombre', 100),
+    descripcion: validarTextoOpcional(datos.descripcion, 'la descripción', 500)
+  })
+}

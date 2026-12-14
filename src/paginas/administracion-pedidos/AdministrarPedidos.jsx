@@ -89,7 +89,9 @@ export default function AdministrarPedidos() {
                 {boletas.map(({ boleta }) => (
                   <tr key={boleta.boletaId}>
                     <td>{boleta.codigo}</td>
-                    <td>{formatearFecha(boleta.fechaBoleta)}</td>
+                    <td>
+                      <time dateTime={boleta.fechaBoleta}>{formatearFecha(boleta.fechaBoleta)}</time>
+                    </td>
 
                     <td className="admin-usuarios-nombre">
                       {boleta.nombreCliente} {boleta.apellidosCliente}

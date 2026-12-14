@@ -90,7 +90,7 @@ export default function DetallePedido() {
             <h1>Orden {boleta.codigo}</h1>
 
             <p>
-              {formatearFecha(boleta.fechaBoleta)} ·{' '}
+              <time dateTime={boleta.fechaBoleta}>{formatearFecha(boleta.fechaBoleta)}</time> ·{' '}
               {boleta.estado === 'PAGADA' ? 'Pagada' : 'Pago fallido'}
             </p>
           </div>

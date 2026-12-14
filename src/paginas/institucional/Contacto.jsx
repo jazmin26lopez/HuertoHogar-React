@@ -2,6 +2,7 @@
 import { useState } from 'react'
 
 import CampoFormulario from '../../componentes/formularios/CampoFormulario'
+import useValidacionEnVivo from '../../componentes/formularios/useValidacionEnVivo'
 import useSesion from '../../contextos/useSesion'
 import { validarContacto } from '../../funciones/validaciones'
 import { guardarMensaje } from '../../servicios/contactoServicio'
@@ -25,7 +26,11 @@ export default function Contacto() {
     correo: usuario?.correo ?? ''
   }))
 
-  const [errores, setErrores] = useState({})
+  // Errores en tiempo real (ver useValidacionEnVivo)
+  const { errores, marcarTocado, validarTodo, reiniciar } = useValidacionEnVivo(
+    datos,
+    validarContacto
+  )
   const [resultado, setResultado] = useState(null)
 
   function cambiar(evento) {
@@ -39,10 +44,7 @@ export default function Contacto() {
     evento.preventDefault()
     setResultado(null)
 
-    const erroresEncontrados = validarContacto(datos)
-    setErrores(erroresEncontrados)
-
-    if (Object.keys(erroresEncontrados).length > 0) {
+    if (!validarTodo()) {
       return
     }
 
@@ -57,6 +59,9 @@ export default function Contacto() {
         asunto: '',
         mensaje: ''
       })
+
+      // El formulario queda listo para otro mensaje, sin errores a la vista
+      reiniciar()
     } else {
       setResultado({
         tipo: 'danger',
@@ -86,6 +91,7 @@ export default function Contacto() {
         {/* FORMULARIO */}
         <form
           onSubmit={enviar}
+          onBlur={marcarTocado}
           noValidate
           className="contacto-formulario"
         >
@@ -119,6 +125,7 @@ export default function Contacto() {
             alCambiar={cambiar}
             error={errores.asunto}
             placeholder="¿En qué podemos ayudarte?"
+            autoComplete="off"
             maxLength={100}
           />
 
@@ -131,7 +138,9 @@ export default function Contacto() {
             alCambiar={cambiar}
             error={errores.mensaje}
             placeholder="Escribe tu mensaje aquí..."
+            autoComplete="off"
             maxLength={500}
+            ayuda={`${datos.mensaje.length} de 500 caracteres.`}
           />
 
           {/* MENSAJE DE RESULTADO */}

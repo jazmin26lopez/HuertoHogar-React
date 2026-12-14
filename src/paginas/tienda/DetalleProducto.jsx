@@ -119,7 +119,8 @@ export default function DetalleProducto() {
         ← Volver al catálogo
       </Link>
 
-      <div className="row g-4 align-items-start">
+      {/* <article>: el producto es un contenido independiente */}
+      <article className="row g-4 align-items-start">
         {/* IMAGEN */}
         <div className="col-12 col-md-6">
           <img
@@ -252,7 +253,7 @@ export default function DetalleProducto() {
             </div>
           )}
         </div>
-      </div>
+      </article>
     </main>
   )
 }

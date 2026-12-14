@@ -2,6 +2,7 @@
 import { useState } from 'react'
 
 import CampoFormulario from '../formularios/CampoFormulario'
+import useValidacionEnVivo from '../formularios/useValidacionEnVivo'
 import SelectorRegionComuna from '../formularios/SelectorRegionComuna'
 import { validarUsuario } from '../../funciones/validaciones'
 import { formatearRun } from '../../funciones/formato'
@@ -43,7 +44,11 @@ export default function FormularioUsuario({
   const editando = modo === 'editar'
 
   const [datos, setDatos] = useState(() => ({ ...DATOS_VACIOS, ...sinNulos(usuarioInicial) }))
-  const [errores, setErrores] = useState({})
+  // Errores en tiempo real (ver useValidacionEnVivo)
+  const { errores, marcarTocado, validarTodo } = useValidacionEnVivo(
+    datos,
+    (actuales) => validarUsuario(actuales, { conContrasena: !editando })
+  )
   const [mensajeError, setMensajeError] = useState('')
   const [enviando, setEnviando] = useState(false)
 
@@ -55,11 +60,7 @@ export default function FormularioUsuario({
     evento.preventDefault()
     setMensajeError('')
 
-    const erroresEncontrados = validarUsuario(datos, { conContrasena: !editando })
-
-    setErrores(erroresEncontrados)
-
-    if (Object.keys(erroresEncontrados).length > 0) {
+    if (!validarTodo()) {
       return
     }
 
@@ -85,7 +86,7 @@ export default function FormularioUsuario({
   }
 
   return (
-    <form onSubmit={enviar} noValidate className="card shadow-sm card-body text-start">
+    <form onSubmit={enviar} onBlur={marcarTocado} noValidate className="card shadow-sm card-body text-start">
       <CampoFormulario
         id="run"
         etiqueta="RUN"
@@ -138,6 +139,7 @@ export default function FormularioUsuario({
         autoComplete="email"
         placeholder="ejemplo@gmail.com"
         maxLength={100}
+        ayuda="Solo se aceptan correos @duoc.cl, @profesor.duoc.cl o @gmail.com."
       />
 
       <CampoFormulario
@@ -165,6 +167,7 @@ export default function FormularioUsuario({
         alCambiar={cambiar}
         error={errores.direccion}
         autoComplete="street-address"
+        placeholder="Ej: Av. Siempre Viva 123, depto 45"
         maxLength={300}
       />
 

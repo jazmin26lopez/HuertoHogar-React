@@ -99,7 +99,7 @@ export default function Productos() {
 
         {/* CATÁLOGO */}
         {productosFiltrados.length > 0 ? (
-          <div className="grid-productos">
+          <section className="grid-productos" aria-label="Lista de productos">
             {productosFiltrados.map((producto) => (
               <TarjetaProducto
                 key={producto.id}
@@ -107,7 +107,7 @@ export default function Productos() {
                 alAgregar={agregarAlCarrito}
               />
             ))}
-          </div>
+          </section>
         ) : (
           <div className="productos-vacio">
             <h2>No hay productos disponibles</h2>
